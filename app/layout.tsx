@@ -13,6 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kasuzaz.my"),
+  openGraph: {
+    title: "KASUZAZ TECHNOLOGY | Secure Digital Solutions",
+    description:
+      "Malaysia-based technology studio for web development, custom systems, digital design, cybersecurity, cloud, AI and IT support.",
+    type: "website",
+    images: ["/kasuzaz-logo.png"],
+  },
   title: "KASUZAZ TECHNOLOGY | Secure Digital Solutions",
   description:
     "Malaysia-based technology studio for web development, custom systems, digital design, cybersecurity, cloud, AI and IT support.",

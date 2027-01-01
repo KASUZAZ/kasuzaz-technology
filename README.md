@@ -2,6 +2,8 @@
 
 Next.js website and private Client Studio, deployed to the existing Vercel project.
 
+See [Virtual Headquarters](VIRTUAL-HQ.md) for the two homepage modes, route inventory, controls, local setup, browser checks and asset maintenance.
+
 - Website: https://kasuzaz-technology.vercel.app
 - Admin: https://kasuzaz-technology.vercel.app/admin
 - Setup, daily workflow, credentials and database notes: [CRM-OPERATIONS.md](CRM-OPERATIONS.md)
