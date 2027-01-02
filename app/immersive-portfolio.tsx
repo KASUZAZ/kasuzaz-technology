@@ -1,20 +1,30 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Box, ArrowUpRight } from "lucide-react";
-import { ProjectRequestForm } from "./project-request-form";
+import { Box, ArrowUpRight, Mail, MessageCircle } from "lucide-react";
+import {
+  NavLinks,
+  Header,
+  Stage,
+  Visual,
+  Intro,
+  Arrows,
+  Certificates,
+  zones,
+} from "./corporate/showcase";
+import "./corporate/corporate.css";
 import {
   TechnologyExperience,
   ProjectQuestions,
 } from "./technology-experience";
 import { Office } from "./hq/office";
 import { services } from "./hq/services";
-import { Brand, Navigation, sections } from "./hq/navigation";
+import { Brand, sections } from "./hq/navigation";
 import type { Section } from "./hq/types";
 import "./hq/hq.css";
 type ProjectFilter = "all" | "platforms" | "security" | "systems";
 type WallFrame = { position: [number, number]; size: [number, number] };
-type CertificateItem = {
+export type CertificateItem = {
   id: string;
   title: string;
   issuer: string;
@@ -273,35 +283,30 @@ const capabilities = [
     title: "Digital experience",
     subtitle: "Websites · portals · design systems",
     copy: "Clear, responsive interfaces that help people find what they need and take the next step.",
-    icon: "◫",
   },
   {
     code: "02",
     title: "Systems & automation",
     subtitle: "Custom software · integrations · AI",
     copy: "Practical tools and connected workflows shaped around how your team already works.",
-    icon: "⌘",
   },
   {
     code: "03",
     title: "Infrastructure",
     subtitle: "Cloud · servers · deployment",
     copy: "A considered technical foundation with deployment, monitoring and recovery in view.",
-    icon: "▤",
   },
   {
     code: "04",
     title: "Security",
     subtitle: "Hardening · access · assessment",
     copy: "Security built into system decisions, access design and authorised reviews.",
-    icon: "◇",
   },
   {
     code: "05",
     title: "Ongoing support",
     subtitle: "Maintenance · guidance · growth",
     copy: "Direct technical support to keep your digital tools useful after launch.",
-    icon: "↗",
   },
 ];
 
@@ -309,6 +314,9 @@ export function ImmersivePortfolio() {
   const [mode, setMode] = useState<"standard" | "welcome" | "office">(
     "standard",
   );
+  // Keep the corporate page out of the first paint until the original hash
+  // handler has chosen the welcome screen, office or a direct section link.
+  const [pending, setPending] = useState(true);
   const [failed, setFailed] = useState(false);
   const [zone, setZone] = useState<number | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
@@ -368,7 +376,10 @@ export function ImmersivePortfolio() {
         );
       } else if (!hash) setMode("welcome");
     }
-    const init = requestAnimationFrame(sync);
+    const init = requestAnimationFrame(() => {
+      sync();
+      setPending(false);
+    });
     window.addEventListener("hashchange", sync);
     return () => {
       cancelAnimationFrame(init);
@@ -382,9 +393,13 @@ export function ImmersivePortfolio() {
         if (entry.isIntersecting) entry.target.classList.add("is-visible");
     });
     document
-      .querySelectorAll(".scroll-reveal,.hq-section")
+      .querySelectorAll(
+        ".kt-site .kt-intro,.kt-site .kt-copy,.kt-site .scroll-reveal",
+      )
       .forEach((el) => observer.observe(el));
     function key(e: KeyboardEvent) {
+      if (e.defaultPrevented || document.querySelector(".kt-site dialog[open]"))
+        return;
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -396,7 +411,8 @@ export function ImmersivePortfolio() {
         setMode("welcome");
       }
       if (
-        (location.hash === "#experience" ||
+        ((location.hash === "#experience" &&
+          !document.activeElement?.closest("section:not(#experience)")) ||
           document.activeElement?.closest("#experience")) &&
         (e.key === "ArrowLeft" || e.key === "ArrowRight")
       )
@@ -436,257 +452,54 @@ export function ImmersivePortfolio() {
         />
       )}
       <div
-        className="hq-web"
+        className="kt-site"
+        data-pending={pending}
         id="top"
         hidden={mode !== "standard"}
         tabIndex={-1}
+        onClick={(e) => {
+          const a = (e.target as Element).closest<HTMLAnchorElement>(
+            'a[href^="#"]',
+          );
+          if (
+            !a ||
+            e.defaultPrevented ||
+            e.ctrlKey ||
+            e.metaKey ||
+            e.shiftKey ||
+            e.altKey
+          )
+            return;
+          const target = document.getElementById(a.hash.slice(1));
+          if (!target) return;
+          e.preventDefault();
+          if (location.hash !== a.hash) history.pushState(null, "", a.hash);
+          setFocus(null);
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+          });
+        }}
       >
-        <a href="#solutions" className="skip-link">
+        <a href="#about" className="skip-link">
           Skip to content
         </a>
-        <header className="hq-header">
-          <Brand />
-          <Navigation open={openSection} />
-          <button className="hq-btn primary" onClick={() => enter()}>
-            <Box />
-            Explore Office
-          </button>
-        </header>
+        <Header enter={() => enter()} active={mode === "standard"} />
+        {mode === "standard" && !failed && <Stage />}
+        <h1 className="sr-only">
+          KASUZAZ TECHNOLOGY — Secure. Build. Transform.
+        </h1>
         {failed && (
-          <p className="hq-alert" role="status">
+          <p className="kt-alert" role="status">
             3D is unavailable or running slowly. You&apos;re in Standard View.
           </p>
         )}
-        <div className="hq-front">
-          <p className="hq-label">
-            <i />
-            KASUZAZ TECHNOLOGY · MELAKA, MALAYSIA
-          </p>
-          <h1>
-            Secure. Build.
-            <br />
-            <em>Transform.</em>
-          </h1>
-          <div className="hq-actions">
-            <a href="#contact" className="hq-btn primary">
-              Start a project <ArrowUpRight />
-            </a>
-            <a className="hq-btn" href="#solutions">
-              Solutions
-            </a>
-          </div>
-        </div>
-        <section className="hq-section" id="solutions" tabIndex={-1}>
-          <header className="section-intro">
-            <p>Virtual Headquarters</p>
-            <h2>Solutions</h2>
-          </header>
-          <div className="hq-grid">
-            {services.map((s, i) => (
-              <article
-                className={i === focus ? "chosen" : ""}
-                id={"solution-" + s.no}
-                tabIndex={-1}
-                key={s.no}
-              >
-                <small>ZONE {s.no}</small>
-                <h3>{s.title}</h3>
-                <p>{s.copy}</p>
-                <div>{s.tags.join(" · ")}</div>
-                <button onClick={() => enter(i)}>
-                  <Box /> Visit zone
-                </button>
-                <a href="#contact">
-                  Contact <ArrowUpRight />
-                </a>
-              </article>
-            ))}
-          </div>
-        </section>
-        <TechnologyExperience />
-        <section id="projects" tabIndex={-1} className="hq-section">
-          {" "}
-          <div className="terminal-content projects-content">
-            <header className="section-intro">
-              <p>01 / SELECTED WORK</p>
-              <h2>Projects</h2>
-              <span>Ideas made useful.</span>
-            </header>
-            <div className="project-filters" aria-label="Filter projects">
-              {(
-                ["all", "platforms", "security", "systems"] as ProjectFilter[]
-              ).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={filter === item}
-                  onClick={() => {
-                    setFilter(item);
-                    const first =
-                      item === "all"
-                        ? projects[0]
-                        : projects.find((project) => project.category === item);
-                    if (first) setActiveProject(first.id);
-                  }}
-                >
-                  <small>
-                    {item === "all"
-                      ? String(projects.length).padStart(2, "0")
-                      : String(
-                          projects.filter(
-                            (project) => project.category === item,
-                          ).length,
-                        ).padStart(2, "0")}
-                  </small>
-                  {item}
-                </button>
-              ))}
-            </div>
-            <div className="project-browser">
-              <div
-                className="project-list"
-                aria-label="Selected Kasuzaz projects"
-              >
-                {filteredProjects.map((project) => (
-                  <button
-                    key={project.id}
-                    type="button"
-                    className={`project-row ${activeProject === project.id ? "is-selected" : ""}`}
-                    aria-pressed={activeProject === project.id}
-                    onClick={() => setActiveProject(project.id)}
-                  >
-                    <span className={`project-mark mark-${project.tone}`}>
-                      <Image
-                        className="project-mark-image"
-                        src={project.logo}
-                        alt=""
-                        fill
-                        sizes="(max-width: 700px) 31px, 42px"
-                      />
-                    </span>
-                    <span className="project-row-copy">
-                      <strong>{project.name}</strong>
-                      <small>{project.type}</small>
-                    </span>
-                    <span className="project-row-arrow">↗</span>
-                  </button>
-                ))}
-              </div>
-              {filteredProjects.length === 0 ? (
-                <p role="status">No projects in this category.</p>
-              ) : (
-                <article className="project-detail" key={selectedProject.id}>
-                  <div className={`project-art art-${selectedProject.tone}`}>
-                    <Image
-                      className={`project-art-image image-${selectedProject.imageFit}`}
-                      src={selectedProject.image}
-                      alt={`${selectedProject.name} website preview`}
-                      fill
-                      sizes="(max-width: 700px) 90vw, 55vw"
-                    />
-                    <div className="project-art-shade" />
-                    <small>
-                      KASUZAZ / PROJECT 0{projects.indexOf(selectedProject) + 1}
-                    </small>
-                  </div>
-                  <p className="project-type">{selectedProject.type}</p>
-                  <h3>{selectedProject.name}</h3>
-                  <p className="project-description">
-                    {selectedProject.description}
-                  </p>
-                  <span className="project-status">
-                    <i /> {selectedProject.status}
-                  </span>
-                  <a
-                    className="text-cta"
-                    href={selectedProject.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Visit website <span>↗</span>
-                  </a>
-                  <a
-                    className="text-cta project-discuss-link"
-                    href="#contact"
-                    onClick={() => openSection("contact")}
-                  >
-                    Discuss a similar project <span>↗</span>
-                  </a>
-                </article>
-              )}
-            </div>
-          </div>
-        </section>
-        <section id="experience" tabIndex={-1} className="hq-section">
-          {" "}
-          <div className="terminal-content experience-content">
-            <header className="section-intro">
-              <p>02 / CAPABILITIES</p>
-              <h2>Experience</h2>
-              <span>One connected technology partner.</span>
-            </header>
-            <div className="experience-layout">
-              <div className="experience-visual">
-                <div className={`experience-glyph glyph-${activeCapability}`}>
-                  <span>{capability.icon}</span>
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <small>CAPABILITY / {capability.code}</small>
-              </div>
-              <article className="experience-detail">
-                <p>{capability.code} / KASUZAZ TECHNOLOGY</p>
-                <h3>{capability.title}</h3>
-                <span className="experience-subtitle">
-                  {capability.subtitle}
-                </span>
-                <p className="experience-copy">{capability.copy}</p>
-                <a
-                  className="text-cta"
-                  href="#contact"
-                  onClick={() => openSection("contact")}
-                >
-                  Talk about your needs <span>↗</span>
-                </a>
-              </article>
-            </div>
-            <div className="badge-controls">
-              <button
-                type="button"
-                aria-label="Previous capability"
-                onClick={() =>
-                  setActiveCapability(
-                    (activeCapability + capabilities.length - 1) %
-                      capabilities.length,
-                  )
-                }
-              >
-                ←
-              </button>
-              <span>
-                {capability.code} <i>/</i>{" "}
-                {String(capabilities.length).padStart(2, "0")}
-              </span>
-              <button
-                type="button"
-                aria-label="Next capability"
-                onClick={() =>
-                  setActiveCapability(
-                    (activeCapability + 1) % capabilities.length,
-                  )
-                }
-              >
-                →
-              </button>
-            </div>
-          </div>
-        </section>
         <section id="about" tabIndex={-1} className="hq-section">
-          {" "}
           <div className="terminal-content about-content">
             <header className="section-intro">
-              <p>03 / THE STUDIO</p>
+              <p>01 / THE STUDIO</p>
               <h2>About</h2>
               <span>Local roots. Connected thinking.</span>
             </header>
@@ -737,11 +550,7 @@ export function ImmersivePortfolio() {
                   </span>
                 </div>
                 <div className="about-actions">
-                  <a
-                    className="text-cta certificate-link"
-                    href="#certificates"
-                    onClick={() => openSection("certificates")}
-                  >
+                  <a className="text-cta certificate-link" href="#certificates">
                     View all certificates <span>↗</span>
                   </a>
                   <a
@@ -757,162 +566,287 @@ export function ImmersivePortfolio() {
             </div>
           </div>
         </section>
-        <section id="certificates" tabIndex={-1} className="hq-section">
-          {" "}
-          <div className="terminal-content certificates-content">
-            <header className="section-intro">
-              <p>04 / LEARNING &amp; RECOGNITION</p>
-              <h2>Certificates</h2>
-              <span>Highlights from my learning and work.</span>
-            </header>
-            <p className="certificates-note">
-              All {certificates.length} certificates are available here. Select
-              a preview to open the full document.
-            </p>
-            <div className="certificates-grid">
-              {certificates.map((certificate) => (
-                <article
-                  className={`certificate-card${certificate.featured ? " is-featured" : ""}`}
-                  key={certificate.id}
+        <Certificates items={certificates} />
+        <section id="projects" tabIndex={-1} className="kt-section">
+          <Intro label="03 / Selected work" title="Projects">
+            Ideas made useful.
+          </Intro>
+          <div className="kt-tabs" aria-label="Filter projects">
+            {(
+              ["all", "platforms", "security", "systems"] as ProjectFilter[]
+            ).map((item) => {
+              const matches = projects.filter(
+                (p) => item === "all" || item === p.category,
+              );
+              return (
+                <button
+                  key={item}
+                  aria-pressed={filter === item}
+                  onClick={() => {
+                    setFilter(item);
+                    if (matches[0]) setActiveProject(matches[0].id);
+                  }}
                 >
-                  <a
-                    className="certificate-preview"
-                    href={certificate.file}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Open ${certificate.title}`}
-                  >
-                    <Image
-                      src={certificate.preview}
-                      alt=""
-                      fill
-                      sizes="(max-width: 520px) 85vw, (max-width: 820px) 42vw, 28vw"
-                    />
-                    <span>OPEN ↗</span>
-                  </a>
-                  <div className="certificate-card-info">
-                    <p>
-                      {certificate.featured
-                        ? "FEATURED CERTIFICATE"
-                        : certificate.issuer}
-                    </p>
-                    <h3>{certificate.title}</h3>
-                    <a href={certificate.file} target="_blank" rel="noreferrer">
-                      View full certificate <span>↗</span>
+                  {item}{" "}
+                  <small>{String(matches.length).padStart(2, "0")}</small>
+                </button>
+              );
+            })}
+          </div>
+          {!filteredProjects.length ? (
+            <p role="status">No projects in this category.</p>
+          ) : (
+            <>
+              <div className="kt-split kt-project">
+                <Visual
+                  name="portfolio"
+                  src={
+                    "/corporate/" +
+                    selectedProject.image
+                      .split("/")
+                      .pop()
+                      ?.replace(".png", ".jpg")
+                  }
+                  selection={projects.indexOf(selectedProject)}
+                />
+                <article className="kt-copy is-visible" aria-live="polite">
+                  <p className="kt-meta">
+                    Kasuzaz / Project 0{projects.indexOf(selectedProject) + 1} ·{" "}
+                    {selectedProject.status}
+                  </p>
+                  <h3>{selectedProject.name}</h3>
+                  <small>{selectedProject.type}</small>
+                  <p>{selectedProject.description}</p>
+                  <div className="kt-row">
+                    <a
+                      className="kt-link"
+                      href={selectedProject.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Visit website <ArrowUpRight />
+                    </a>
+                    <a className="kt-link" href="#contact">
+                      Discuss a similar project <ArrowUpRight />
                     </a>
                   </div>
+                  <Arrows
+                    label="project"
+                    count={filteredProjects.length}
+                    index={filteredProjects.indexOf(selectedProject)}
+                    select={(i) => setActiveProject(filteredProjects[i].id)}
+                  />
                 </article>
-              ))}
-            </div>
+              </div>
+              <div
+                className="kt-projects"
+                aria-label="Selected Kasuzaz projects"
+              >
+                {filteredProjects.map((p) => (
+                  <button
+                    key={p.id}
+                    aria-pressed={p === selectedProject}
+                    onClick={(e) => {
+                      setActiveProject(p.id);
+                      const detail = e.currentTarget
+                        .closest("section")
+                        ?.querySelector(".kt-project");
+                      if (detail && detail.getBoundingClientRect().top < 80)
+                        detail.scrollIntoView({
+                          block: "center",
+                          behavior: matchMedia(
+                            "(prefers-reduced-motion: reduce)",
+                          ).matches
+                            ? "instant"
+                            : "smooth",
+                        });
+                    }}
+                  >
+                    <Image src={p.logo} alt="" width={36} height={36} />
+                    <span>
+                      {p.name}
+                      <small>{p.type}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+        <section id="experience" tabIndex={-1} className="kt-section">
+          <Intro title="Experience" label="04 / Capabilities">
+            One connected technology partner.
+          </Intro>
+          <div className="kt-tabs">
+            {capabilities.map((c, i) => (
+              <button
+                key={c.code}
+                aria-pressed={activeCapability === i}
+                onClick={() => setActiveCapability(i)}
+              >
+                {c.code} {c.title}
+              </button>
+            ))}
+          </div>
+          <div className="kt-split">
+            <Visual name={zones[[0, 5, 4, 3, 6][activeCapability]]} />
+            <article className="kt-copy" aria-live="polite">
+              <span className="kt-meta">
+                Capability / {capability.code} / Kasuzaz Technology
+              </span>
+              <h3>{capability.title}</h3>
+              <small>{capability.subtitle}</small>
+              <p>{capability.copy}</p>
+              <a className="kt-link" href="#contact">
+                Talk about your needs <ArrowUpRight />
+              </a>
+              <Arrows
+                label="capability"
+                index={activeCapability}
+                count={capabilities.length}
+                select={setActiveCapability}
+              />
+            </article>
           </div>
         </section>
-        <section id="contact" tabIndex={-1} className="hq-section">
-          {" "}
-          <div className="terminal-content contact-content">
-            <header className="section-intro">
-              <p>05 / LET&apos;S CONNECT</p>
-              <h2>Contact</h2>
-              <span>Have a project in mind? Start a conversation.</span>
-            </header>
-            <div className="contact-layout">
-              <div className="contact-phone">
-                <div className="phone-speaker" />
-                <div className="phone-time">
-                  {clock}
-                  <small>MYT · MELAKA</small>
+        <section className="kt-section" id="solutions" tabIndex={-1}>
+          <Intro title="Solutions" label="05 / Virtual Headquarters" />
+          <nav className="kt-index" aria-label="Solution zones">
+            {services.map((s) => (
+              <a key={s.no} href={"#solution-" + s.no}>
+                {s.no} {s.title}
+              </a>
+            ))}
+          </nav>
+          {services.map((s, i) => (
+            <article
+              key={s.no}
+              className="kt-split kt-zone"
+              id={"solution-" + s.no}
+              data-focus={focus === i}
+              tabIndex={-1}
+            >
+              <Visual name={zones[i]} />
+              <div className="kt-copy">
+                <span className="kt-meta">Zone {s.no}</span>
+                <h3>{s.title}</h3>
+                <p>{s.copy}</p>
+                <small>{s.tags.join(" · ")}</small>
+                <div className="kt-row">
+                  <button
+                    className="kt-btn kt-outline"
+                    onClick={() => enter(i)}
+                  >
+                    <Box />
+                    Visit zone
+                  </button>
+                  <a className="kt-link" href="#contact">
+                    Contact <ArrowUpRight />
+                  </a>
                 </div>
-                <Image
-                  src="/kasuzaz-technology-logo.png"
-                  alt="KASUZAZ Technology"
-                  width={70}
-                  height={70}
-                />
-                <strong>
-                  KASUZAZ
-                  <br />
-                  TECHNOLOGY
-                </strong>
-                <span>Secure. Build. Transform.</span>
+              </div>
+            </article>
+          ))}
+        </section>
+        <TechnologyExperience />
+        <section id="contact" tabIndex={-1} className="kt-section">
+          <Intro title="Contact" label="07 / Let’s connect">
+            Have a project in mind? Start a conversation.
+          </Intro>
+          <div className="kt-split">
+            <Visual name="globe" />
+            <div className="kt-copy">
+              <span className="kt-meta">Direct contact · {clock} MYT</span>
+              <h3>KASUZAZ TECHNOLOGY</h3>
+              <p>Secure. Build. Transform.</p>
+              <div className="kt-row">
                 <a
-                  className="phone-message"
+                  className="kt-btn"
                   href="https://wa.me/601124819812"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Message on WhatsApp <b>↗</b>
+                  <MessageCircle />
+                  Message on WhatsApp
+                </a>
+                <a className="kt-btn kt-outline" href="mailto:aizul@kasuzaz.my">
+                  <Mail />
+                  Email
                 </a>
               </div>
-              <div className="contact-details">
-                <p>DIRECT CONTACT</p>
-                <a className="contact-link" href="mailto:aizul@kasuzaz.my">
-                  <span>EMAIL</span>
-                  <strong>aizul@kasuzaz.my</strong>
-                  <i>↗</i>
-                </a>
-                <a className="contact-link" href="tel:+601124819812">
-                  <span>PHONE</span>
-                  <strong>+60 11-2481 9812</strong>
-                  <i>↗</i>
-                </a>
+              <div className="kt-address">
+                <a href="mailto:aizul@kasuzaz.my">aizul@kasuzaz.my</a>
+                <a href="tel:+601124819812">+60 11-2481 9812</a>
+                <a href="https://kasuzaz.my/">kasuzaz.my</a>
                 <a
-                  className="contact-link"
                   href="https://wa.me/601124819812"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <span>WHATSAPP</span>
-                  <strong>Start a project chat</strong>
-                  <i>↗</i>
+                  Start a project chat ↗
                 </a>
                 <a
-                  className="contact-link"
                   href="https://linktr.ee/kasuzaztechnology"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <span>LINKTREE</span>
-                  <strong>More ways to connect</strong>
-                  <i>↗</i>
+                  Linktree · More ways to connect ↗
                 </a>
-                <div className="contact-location">
-                  <i /> MELAKA, MALAYSIA · REMOTE WORLDWIDE
-                </div>
-                <div className="social-links">
-                  <a
-                    href="https://github.com/KASUZAZ"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    GITHUB ↗
-                  </a>
-                  <a
-                    href="https://www.instagram.com/kasuzaz_"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    INSTAGRAM ↗
-                  </a>
-                  <a
-                    href="https://www.tiktok.com/@kasuzaztech"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    TIKTOK ↗
-                  </a>
-                </div>
               </div>
+              <small>Melaka, Malaysia · Remote worldwide</small>
+              <Social />
             </div>
           </div>
-          <ProjectRequestForm />
         </section>
         <ProjectQuestions />
-        <footer className="hq-footer">
-          <Brand />
-          <a href="#top">Back to top ↑</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/admin">Admin</a>
+        <footer className="kt-end">
+          <div>
+            <Brand />
+            <nav aria-label="Footer">
+              <NavLinks />
+              <button onClick={() => enter()}>Explore Office</button>
+            </nav>
+            <div className="kt-row">
+              <a href="#contact">
+                Start a project <ArrowUpRight />
+              </a>
+              <a href="mailto:aizul@kasuzaz.my">aizul@kasuzaz.my</a>
+              <a href="tel:+601124819812">+60 11-2481 9812</a>
+              <a href="https://wa.me/601124819812">WhatsApp</a>
+              <Social />
+            </div>
+            <div className="kt-row">
+              <span>© {new Date().getFullYear()} KASUZAZ TECHNOLOGY</span>
+              <a href="/privacy">Privacy</a>
+              <a href="/admin">Admin</a>
+              <a href="#top">Back to top ↑</a>
+            </div>
+          </div>
         </footer>
       </div>
     </main>
+  );
+}
+function Social() {
+  return (
+    <div className="kt-social">
+      <a href="https://github.com/KASUZAZ" target="_blank" rel="noreferrer">
+        GITHUB ↗
+      </a>
+      <a
+        href="https://www.instagram.com/kasuzaz_"
+        target="_blank"
+        rel="noreferrer"
+      >
+        INSTAGRAM ↗
+      </a>
+      <a
+        href="https://www.tiktok.com/@kasuzaztech"
+        target="_blank"
+        rel="noreferrer"
+      >
+        TIKTOK ↗
+      </a>
+    </div>
   );
 }
